@@ -38,6 +38,45 @@ const textOf = html => html
   .replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 const attr = (html, re) => [...html.matchAll(re)].map(m => m[1]);
 
+test('search answers are visible and identical to structured answers', () => {
+  const answers = require('../lib/search-answers');
+  for (const [url, entries] of Object.entries(answers)) {
+    const html = pages.get(url).html;
+    const blocks = attr(html, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map(JSON.parse);
+    const faq = blocks.filter(b => b['@type'] === 'FAQPage');
+    assert.equal(faq.length, 1, url);
+    assert.equal(faq[0].mainEntity.length, entries.length);
+    for (const [i, [question, answer]] of entries.entries()) {
+      assert.ok(html.includes(`<h3>${require('../lib/pages').esc(question)}</h3>`));
+      assert.ok(html.includes(`<p>${require('../lib/pages').esc(answer)}</p>`));
+      assert.equal(faq[0].mainEntity[i].name, question);
+      assert.equal(faq[0].mainEntity[i].acceptedAnswer.text, answer);
+    }
+  }
+});
+
+test('indexable pages describe their canonical identity and software publisher', () => {
+  for (const [url, page] of pages) {
+    const blocks = attr(page.html, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map(JSON.parse);
+    if (/noindex/.test(page.meta.robots || '')) {
+      assert.deepEqual(blocks, []);
+      continue;
+    }
+    const identity = blocks.find(b => b['@id'] === SITE_URL + url + '#webpage');
+    assert.ok(identity, url);
+    assert.equal(identity.url, SITE_URL + url);
+    assert.equal(identity.publisher['@id'], SITE_URL + '/#organization');
+    assert.equal(identity.isPartOf['@id'], SITE_URL + '/#website');
+    assert.match(page.html, /property="og:type" content="website"/);
+    for (const software of blocks.filter(b => b['@type'] === 'SoftwareApplication')) {
+      assert.equal(software.mainEntityOfPage['@id'], identity['@id']);
+      assert.equal(software.publisher['@id'], SITE_URL + '/#organization');
+      assert.ok(!software.aggregateRating && !software.offers, 'no invented ratings or prices');
+    }
+  }
+  for (const page of [load().notFound, load().serverError]) assert.ok(!page.html.includes('application/ld+json'));
+});
+
 // ---------------------------------------------------------------- pages
 for (const [p] of pages) {
   test(`page ${p}: status, metadata and structure`, async () => {

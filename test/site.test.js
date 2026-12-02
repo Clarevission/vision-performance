@@ -10,6 +10,7 @@ process.env.NODE_ENV = 'test';
 process.env.CONTACT_RATE_LIMIT = '100';
 delete process.env.DATABASE_URL;
 delete process.env.RESEND_API_KEY;
+delete process.env.NOTIFY_EMAIL;
 
 const app = require('../server');
 const { load, SITE_URL } = require('../lib/pages');
@@ -355,6 +356,41 @@ test('contact API accepts a valid enquiry (JSON and no-JS form post)', async () 
 test('contact API silently drops honeypot submissions', async () => {
   const res = await post('/api/contact', { ...valid, website: 'http://spam.example' });
   assert.equal(res.status, 200);
+});
+
+// Bot defences: what each kind of submission actually sends (the mailer keeps an outbox when RESEND_API_KEY is unset).
+const { outbox } = require('../lib/mailer');
+async function sentBy(body) {
+  const before = outbox.length;
+  const res = await post('/api/contact', body);
+  assert.equal(res.status, 200, 'every outcome looks like success to the sender');
+  return outbox.slice(before);
+}
+const TEAM = 'info@visionperformanceinc.ca';
+
+test('a honeypot or a too-fast submission sends no email at all', async () => {
+  assert.deepEqual(await sentBy({ ...valid, website: 'http://spam.example', formFillMs: '9000' }), []);
+  assert.deepEqual(await sentBy({ ...valid, formFillMs: '800' }), []);
+});
+
+test('a person who took time gets the auto-reply, and the enquiry goes to the team inbox', async () => {
+  const sent = await sentBy({ ...valid, formFillMs: '12000' });
+  assert.deepEqual(sent.map(m => m.to), [TEAM, valid.email]);
+  assert.match(sent[1].subject, /We received your message/);
+});
+
+test('without a fill time, or with links in the message, the team still gets it but no auto-reply is sent', async () => {
+  for (const body of [{ ...valid }, { ...valid, formFillMs: '12000', message: 'Best prices at http://spam.example' }, { ...valid, formFillMs: '12000', name: 'Visit www.spam.example' }]) {
+    const sent = await sentBy(body);
+    assert.deepEqual(sent.map(m => m.to), [TEAM], JSON.stringify(body));
+  }
+});
+
+test('the contact form carries the fill-time field the script sets on submit', () => {
+  const formHtml = fs.readFileSync(path.join(__dirname, '../views/partials/contact-form.html'), 'utf8');
+  assert.match(formHtml, /<input type="hidden" name="formFillMs"[^>]*data-fill-ms>/);
+  const js = fs.readFileSync(path.join(__dirname, '../public/assets/js/site.js'), 'utf8');
+  assert.match(js, /fillMs\.value = String\(Date\.now\(\) - formOpenedAt\)/);
 });
 
 test('contact topics match the form options', () => {

@@ -156,6 +156,9 @@
   var form = document.querySelector('[data-contact-form]');
   if (form) {
     form.setAttribute('novalidate', '');
+    // How long the form was open when sent: the server drops sub-3-second (bot) submissions and only auto-replies when
+    // it knows a person took time over the form.
+    var formOpenedAt = Date.now();
     var params = new URLSearchParams(location.search);
     var topic = form.querySelector('[name="topic"]');
     var message = form.querySelector('[name="message"]');
@@ -243,6 +246,8 @@
         return;
       }
       summary.hidden = true;
+      var fillMs = form.querySelector('[data-fill-ms]');
+      if (fillMs) fillMs.value = String(Date.now() - formOpenedAt);
       var data = {};
       new FormData(form).forEach(function (v, k) { data[k] = String(v); });
       submit.setAttribute('aria-busy', 'true');

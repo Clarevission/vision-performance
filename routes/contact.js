@@ -23,6 +23,22 @@ const TOPICS = {
 };
 const PHONE_RE = /^[\d\s+\-().]{7,20}$/;
 
+// Bot defences (2026-12-02). Auto-replying to bot submissions made our domain email arbitrary addresses ("backscatter"),
+// which hurt the reputation of every message sent from visionperformanceinc.ca, Mires included.
+// - The page script sends how long the form was open (formFillMs). Faster than MIN_FILL_MS is a bot: drop silently.
+// - The "we received your message" auto-reply goes only to submissions that look human: the script ran (we know the
+//   fill time) and neither the name nor the message contains a link. Everything else is still stored and forwarded to
+//   the team, so no real enquiry is lost; it just gets no automatic reply.
+const MIN_FILL_MS = 3000;
+const URL_RE = /(https?:\/\/|www\.|\[url|<a\s)/i;
+
+/** 'too-fast' (a bot), 'ok' (a person took time), or 'unknown' (no script: no-JS browser or a bot). */
+function fillTime(value) {
+  const ms = Number(value);
+  if (value === undefined || value === null || value === '' || !Number.isFinite(ms) || ms < 0) return 'unknown';
+  return ms < MIN_FILL_MS ? 'too-fast' : 'ok';
+}
+
 // Native (no-JavaScript) form posts get an HTML response; fetch() callers get JSON.
 const wantsHtml = req => Boolean(req.is('application/x-www-form-urlencoded')) && req.accepts(['json', 'html']) === 'html';
 
@@ -41,8 +57,9 @@ router.post('/', async (req, res) => {
   const body = req.body || {};
   const { name, email, message } = body;
 
-  // Honeypot: bots fill hidden fields. Pretend success and store nothing.
-  if (body.website) {
+  // Honeypot (bots fill hidden fields) or filled in faster than a person can: pretend success, store and send nothing.
+  const fill = fillTime(body.formFillMs);
+  if (body.website || fill === 'too-fast') {
     return wantsHtml(req) ? res.redirect(303, '/contact/thank-you') : res.json({ message: 'Message sent.' });
   }
 
@@ -103,7 +120,8 @@ router.post('/', async (req, res) => {
       html,
       text: `Name: ${rawName}\nOrganization: ${rawCompany || ''}\nRole: ${rawRole || ''}\nEmail: ${rawEmail}\nPhone: ${rawPhone || ''}\nTopic: ${subjectLabel}\n\n${rawMessage}`,
     });
-    await sendMail({
+    const looksHuman = fill === 'ok' && !URL_RE.test(rawMessage) && !URL_RE.test(rawName);
+    if (looksHuman) await sendMail({
       to: rawEmail,
       subject: 'We received your message — Vision Performance Inc.',
       html: `<p style="font-family:sans-serif">Hi ${safe(rawName)},</p>

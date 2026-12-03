@@ -16,6 +16,8 @@ npm run images     # regenerate web image derivatives (dev-only, uses sharp)
 
 With no `.env` file, form emails are logged to the console and database writes are skipped (no `DATABASE_URL` means no database connection is attempted), so the site runs locally with no configuration.
 
+For browser interaction tests in a runner that blocks the Unsplash CDN, set `E2E_OFFLINE_IMAGES=1`. This substitutes the local share image only inside Playwright tests; the deployed site and normal test runs keep the real photography. This mode checks interactions and layout, not the availability or appearance of remote photos.
+
 ## How pages work
 
 There is no front-end framework and no build step. At boot, `lib/pages.js` composes every file in `views/pages/**` into complete HTML: layout, header, footer, metadata and JSON-LD. The result is cached in memory.

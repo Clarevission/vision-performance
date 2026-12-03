@@ -5,6 +5,7 @@
 // Run with `npm run test:e2e`.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const { chromium } = require('playwright-core');
 
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
@@ -40,6 +41,10 @@ after(async () => {
 
 async function page(viewport = { width: 1440, height: 900 }) {
   const ctx = await browser.newContext({ viewport });
+  // Optional offline fixture for restricted test runners. Normal runs still load the real photography.
+  if (process.env.E2E_OFFLINE_IMAGES === '1') {
+    await ctx.route('https://images.unsplash.com/**', route => route.fulfill({ path: path.join(__dirname, '../../public/assets/img/vpi-share.jpg'), contentType: 'image/jpeg' }));
+  }
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
@@ -99,14 +104,24 @@ test('safety eyewear: shortlist styles and carry them into an enquiry', async ()
   await p.done();
 });
 
-test('resources: request a specific guide', async () => {
-  const p = await page();
-  await p.goto(base + '/resources');
-  await p.click('main a[href*="guide=digital-eye-strain"]');
-  await p.waitForURL('**/contact?**');
-  assert.equal(await p.inputValue('#cf-topic'), 'resources');
-  assert.match(await p.inputValue('#cf-message'), /Digital eye strain/);
-  await p.done();
+test('resources: read every published guide on desktop and mobile', async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const p = await page(viewport);
+    await p.goto(base + '/resources');
+    const guides = await p.locator('main .resource-card .card__more').evaluateAll(links => links.map(a => a.getAttribute('href')));
+    assert.equal(guides.length, 6);
+    for (const href of guides) {
+      await p.goto(base + '/resources');
+      await p.locator(`main .resource-card a[href="${href}"]`).click();
+      await p.waitForURL(base + href);
+      assert.equal(await p.locator('main article #sources').count(), 1, href);
+      await p.locator('nav[aria-label="Guide contents"] a[href="#checklist"]').click();
+      await p.waitForURL(base + href + '#checklist');
+      assert.equal(await p.locator('#checklist').isVisible(), true, href);
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${href}: no horizontal overflow at ${viewport.width}px`);
+    }
+    await p.done();
+  }
 });
 
 test('contact form: inline validation, error summary, then successful submission', async () => {

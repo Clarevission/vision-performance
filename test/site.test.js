@@ -360,12 +360,28 @@ test('analytics stay off without a token, and switch on with disclosure when one
   }
 });
 
-test('every "request this guide" link uses a guide id the contact form knows', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../public/assets/js/site.js'), 'utf8');
-  const known = new Set(attr(js.slice(js.indexOf('var GUIDES'), js.indexOf('};', js.indexOf('var GUIDES'))), /'([a-z0-9-]+)':/g));
-  const used = ['/', '/resources'].flatMap(p => attr(pages.get(p).html, /guide=([a-z0-9-]+)/g));
-  assert.ok(used.length > 0, 'upcoming guide request links present');
-  for (const g of used) assert.ok(known.has(g), `unknown guide id ${g}`);
+test('resource cards open complete, indexable guides rather than request forms', () => {
+  const resourceHtml = pages.get('/resources').html;
+  const links = attr(resourceHtml, /class="card__more" href="([^"]+)"/g);
+  assert.equal(links.length, 6, 'all six published resource topics have a reading link');
+  for (const url of links) {
+    assert.ok(url.startsWith('/resources/'), url);
+    const guide = pages.get(url);
+    assert.ok(guide, url);
+    assert.equal(guide.meta.ogType, 'article');
+    assert.ok(!/noindex/.test(guide.meta.robots || ''), url);
+    assert.match(guide.html, /<article class="section"/);
+    assert.match(guide.html, /aria-label="Guide contents"/);
+    assert.match(guide.html, /id="sources"/);
+    assert.match(guide.html, /href="https:\/\//);
+  }
+  assert.ok(!resourceHtml.includes('Request this guide'));
+  for (const [url] of pages) {
+    if (!url.startsWith('/resources/') || url.endsWith('/safety-eyewear-programs')) continue;
+    const article = pages.get(url).meta.schema.find(s => s['@type'] === 'Article');
+    assert.equal(article.mainEntityOfPage['@id'], SITE_URL + url + '#webpage');
+    assert.equal(article.author.name, 'Vision Performance Inc.');
+  }
 });
 
 // ---------------------------------------------------------------- forms

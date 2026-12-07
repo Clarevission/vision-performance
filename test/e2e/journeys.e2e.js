@@ -59,12 +59,12 @@ test('employer planning: download four kits and enquire on desktop and mobile', 
     const p = await page(viewport);
     await p.goto(base + '/solutions/program-planning');
     const links = p.locator('main a[download]');
-    assert.equal(await links.count(), 4);
-    for (let i = 0; i < 4; i++) {
+    assert.equal(await links.count(), 12);
+    for (let i = 0; i < 12; i++) {
       const pending = p.waitForEvent('download');
       await links.nth(i).click();
       const download = await pending;
-      assert.match(download.suggestedFilename(), /-planning-kit\.md$/);
+      assert.match(download.suggestedFilename(), /-planning-kit(?:-v1-2\.(?:pdf|docx)|\.md)$/);
       assert.equal(await download.failure(), null);
     }
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
@@ -74,6 +74,30 @@ test('employer planning: download four kits and enquire on desktop and mobile', 
       await p.waitForURL(`**/contact?topic=${topic}`);
       await p.waitForFunction(value => document.querySelector('#cf-topic')?.value === value, topic);
       assert.equal(await p.inputValue('#cf-topic'), topic);
+    }
+    await p.done();
+  }
+});
+
+test('enquiry routes keep guidance relevant without replacing a typed message', async () => {
+  for (const viewport of [{width:1440,height:900},{width:320,height:740}]) {
+    const p=await page(viewport);
+    for (const topic of ['safetyos','mires','occupational-vision','partnership']) {
+      await p.goto(base+'/contact?topic='+topic+'#contact-title');
+      await p.waitForFunction(value=>document.querySelector('#cf-topic')?.value===value,topic);
+      assert.ok(await p.locator('[data-enquiry-prompt]').textContent());
+      await p.fill('#cf-message','Please help us review our workflow.');
+      await p.selectOption('#cf-topic','general');
+      assert.equal(await p.inputValue('#cf-message'),'Please help us review our workflow.');
+      assert.match(await p.textContent('[data-enquiry-title]'),/useful starting point/);
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1,'contact fits viewport');
+    }
+    for (const product of ['safetyos','mires']) {
+      await p.goto(base+'/technology/'+product+'#product-walkthrough');
+      assert.equal(await p.locator('.workflow-strip li').count(),3);
+      await p.locator('.product-walkthrough details summary').first().click();
+      assert.equal(await p.locator('.product-walkthrough details').first().getAttribute('open'),'');
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1,'product fits viewport');
     }
     await p.done();
   }

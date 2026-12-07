@@ -53,6 +53,28 @@ async function page(viewport = { width: 1440, height: 900 }) {
   return p;
 }
 
+test('planning downloads and navigation occupy separate aligned rows', async () => {
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    const p=await page({width,height:900});
+    await p.goto(base+'/solutions/program-planning');
+    const rows=await p.locator('main article.card').evaluateAll(cards=>cards.map(card=>{
+      const box=el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}};
+      return {card:box(card),pdf:box(card.querySelector('a[href$=".pdf"]')),formats:box(card.querySelector('.download-formats')),navigation:box(card.querySelector('.kit-navigation')),links:[...card.querySelectorAll('.download-formats a,.kit-navigation a')].map(box)};
+    }));
+    assert.equal(rows.length,4);
+    for (const row of rows) {
+      assert.ok(row.pdf.bottom+8<=row.formats.top,`${width}: file formats below PDF`);
+      assert.ok(row.formats.bottom+8<=row.navigation.top,`${width}: navigation below formats`);
+      assert.ok(Math.abs(row.links[0].top-row.links[1].top)<=1,`${width}: format links aligned`);
+      assert.ok(Math.abs(row.links[2].top-row.links[3].top)<=1,`${width}: navigation links aligned`);
+      for(const link of row.links)assert.ok(link.left>=row.card.left&&link.right<=row.card.right,`${width}: links fit card`);
+    }
+    if(Math.abs(rows[0].card.top-rows[1].card.top)<=1)assert.ok(Math.abs(rows[0].pdf.top-rows[1].pdf.top)<=1,`${width}: adjacent PDF buttons aligned`);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=1,`${width}: no horizontal overflow`);
+    await p.done();
+  }
+});
+
 test('employer planning: download four kits and enquire on desktop and mobile', async () => {
   const topics = ['occupational-vision', 'safety-eyewear', 'visual-ergonomics', 'workplace-eye-health'];
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {

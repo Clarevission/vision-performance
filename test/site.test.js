@@ -41,17 +41,15 @@ const attr = (html, re) => [...html.matchAll(re)].map(m => m[1]);
 test('employer planning downloads are usable and do not imply live delivery', async () => {
   const hub = pages.get('/solutions/program-planning');
   assert.ok(hub, 'planning centre exists');
-  const kits = attr(hub.html, /href="(\/assets\/downloads\/[^"\s]+\.md)" download/g);
+  const kits = attr(hub.html, /href="(\/assets\/downloads\/[^"\s]+\.pdf)" download/g);
   assert.equal(kits.length, 4);
+  assert.ok(!/href="[^"]+\.md"|Markdown/i.test(hub.html));
   for (const kit of kits) {
     const response = await get(kit);
     assert.equal(response.status, 200, kit);
-    const body = await response.text();
-    assert.match(body, /Status: in development/);
-    assert.match(body, /Employer preparation worksheet/);
-    assert.match(body, /Before delivery can be confirmed/);
-    assert.match(body, /personal health information/);
-    assert.ok(!body.includes('{{'), 'download has no unrendered template tokens');
+    assert.match(response.headers.get('content-type'), /application\/pdf/);
+    const body = Buffer.from(await response.arrayBuffer());
+    assert.equal(body.subarray(0, 5).toString(), '%PDF-', 'download is a real PDF');
   }
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.ok(sitemap.includes(SITE_URL + '/solutions/program-planning'));

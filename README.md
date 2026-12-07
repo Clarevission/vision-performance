@@ -1,5 +1,7 @@
 # Vision Performance Inc. — Corporate Website
 
+Employer program planning materials are at `/solutions/program-planning`. The four public editable kits are in `public/assets/downloads`; operational launch playbooks and blank templates are in `docs/service-launch`. These materials do not make the four services operational: delivery remains in development pending a verified scope and readiness decision. Never commit completed forms or worker records to this public repository.
+
 The corporate site for [visionperformanceinc.ca](https://visionperformanceinc.ca): occupational vision, workplace eye health and VPI technology (SafetyOS™, Mires™). It is a Node.js/Express app deployed on Render.
 
 ## Quick start

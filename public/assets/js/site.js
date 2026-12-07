@@ -194,7 +194,7 @@
     var enquiryGuidance = {
       safetyos: ['Plan your SafetyOS walkthrough', 'Include your industry, approximate team size, sites and the safety workflow you want to see. Do not include worker incident details or personal health information.'],
       mires: ['Plan your Mires walkthrough', 'Include your practice type, approximate team size, number of locations and the workflow or integration you want to discuss. Do not include patient records or personal health information.'],
-      'occupational-vision': ['Prepare your employer program enquiry', 'Include approximate workforce, roles, sites, shifts and what you want to improve. Planning materials are available; service delivery must be confirmed separately.'],
+      'occupational-vision': ['Prepare your employer program enquiry', 'Include approximate workforce, roles, sites, shifts and what you want to improve. We’ll use those details to discuss the program scope and delivery timeline.'],
       'safety-eyewear': ['Describe your eyewear process', 'Include approximate eligible workforce, work environments, existing supplier arrangements and your main administrative challenge. Do not send prescriptions.'],
       'visual-ergonomics': ['Describe the work setting', 'Include workstation types, display-intensive tasks and what your team wants to review. Do not include medical histories or sensitive screen content.'],
       'workplace-eye-health': ['Plan an education conversation', 'Include audience size, shift patterns, preferred session format and education goals. VPI does not currently provide eye examinations.'],

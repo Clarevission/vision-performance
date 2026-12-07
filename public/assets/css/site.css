@@ -200,8 +200,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--s-7) 0; }
 }
 .status__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .status--available { color: #166534; background: #DCFCE7; }
-.status--development { color: #92400E; background: #FEF3C7; }
-.status--planned { color: #334155; background: #E2E8F0; }
+.status--development, .status--planned { color: #92400E; background: #FEF3C7; }
 .status--internal { color: #3730A3; background: #E0E7FF; }
 
 /* ---------- Announcement ---------- */

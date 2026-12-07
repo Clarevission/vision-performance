@@ -247,12 +247,12 @@ test('no unverified claims or internal links are published', () => {
   assert.deepEqual(hits, []);
 });
 
-test('planned and in-development services carry status labels', () => {
+test('employer programs and mobile clinics carry their current status labels', () => {
   assert.match(pages.get('/mobile-clinics').html, /status--planned/);
   assert.match(pages.get('/mobile-clinics').html, /not yet operating/i);
   for (const p of ['/solutions/occupational-vision', '/solutions/prescription-safety-eyewear',
     '/solutions/visual-ergonomics', '/solutions/workplace-eye-health']) {
-    assert.match(pages.get(p).html, /status--development/, p);
+    assert.match(pages.get(p).html, /status--available/, p);
   }
   assert.match(pages.get('/technology/operations').html, /Not offered for sale/);
   assert.match(pages.get('/about').html, /Lunettes Emporium[\s\S]{0,200}not yet open/);

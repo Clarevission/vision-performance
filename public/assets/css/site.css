@@ -774,3 +774,8 @@ a.tile:hover .icon { color: var(--accent-text); }
 /* Neutral section labels on the occupational vision homepage. */
 .page-home .eyebrow { color: var(--navy); }
 .page-home .hero .eyebrow, .page-home .section--ink .eyebrow { color: var(--on-dark-2); }
+
+/* Three-part brand statements on dark backgrounds. */
+.brand-copy .brand-copy__first { color: var(--white); }
+.brand-copy .brand-copy__second { color: var(--signal); }
+.brand-copy .brand-copy__third { color: var(--accent-on-dark); }

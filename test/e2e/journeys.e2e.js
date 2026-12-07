@@ -65,8 +65,7 @@ test('planning downloads and navigation occupy separate aligned rows', async () 
     for (const row of rows) {
       assert.ok(row.pdf.bottom+8<=row.formats.top,`${width}: file formats below PDF`);
       assert.ok(row.formats.bottom+8<=row.navigation.top,`${width}: navigation below formats`);
-      assert.ok(Math.abs(row.links[0].top-row.links[1].top)<=1,`${width}: format links aligned`);
-      assert.ok(Math.abs(row.links[2].top-row.links[3].top)<=1,`${width}: navigation links aligned`);
+      assert.ok(Math.abs(row.links[1].top-row.links[2].top)<=1,`${width}: navigation links aligned`);
       for(const link of row.links)assert.ok(link.left>=row.card.left&&link.right<=row.card.right,`${width}: links fit card`);
     }
     if(Math.abs(rows[0].card.top-rows[1].card.top)<=1)assert.ok(Math.abs(rows[0].pdf.top-rows[1].pdf.top)<=1,`${width}: adjacent PDF buttons aligned`);
@@ -81,12 +80,13 @@ test('employer planning: download four kits and enquire on desktop and mobile', 
     const p = await page(viewport);
     await p.goto(base + '/solutions/program-planning');
     const links = p.locator('main a[download]');
-    assert.equal(await links.count(), 12);
-    for (let i = 0; i < 12; i++) {
+    assert.equal(await links.count(), 8);
+    assert.equal(await p.locator('main a[href$=".md"]').count(), 0);
+    for (let i = 0; i < 8; i++) {
       const pending = p.waitForEvent('download');
       await links.nth(i).click();
       const download = await pending;
-      assert.match(download.suggestedFilename(), /-planning-kit(?:-v1-3\.(?:pdf|docx)|\.md)$/);
+      assert.match(download.suggestedFilename(), /-planning-kit-v1-3\.(?:pdf|docx)$/);
       assert.equal(await download.failure(), null);
     }
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);

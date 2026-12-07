@@ -768,7 +768,9 @@ a.tile:hover .icon { color: var(--accent-text); }
 .kit-actions .download-formats > a:hover { border-color: var(--navy); background: var(--mist); }
 .kit-navigation { padding-top: var(--s-3); border-top: 1px solid var(--line); }
 .kit-navigation > a { justify-content: center; text-align: center; font-size: .875rem; line-height: 1.4; }
-.kit-navigation--single { grid-template-columns: 1fr; }
+.kit-navigation--single, .kit-actions .download-formats--single { grid-template-columns: 1fr; }
+.kit-navigation > .btn { display: flex; align-items: center; min-height: 48px; height: 100%; padding: var(--s-3); border: 1px solid var(--navy); border-radius: var(--r-sm); color: var(--navy); background: transparent; white-space: normal; }
+.kit-navigation > .btn:hover { color: var(--white); background: var(--navy); }
 @media (min-width: 900px) { .workflow-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Neutral section labels on the occupational vision homepage. */

@@ -755,4 +755,13 @@ a.tile:hover .icon { color: var(--accent-text); }
 .enquiry-guidance { border-left: 3px solid var(--accent); padding: var(--s-4) var(--s-5); background: var(--mist); margin: var(--s-5) 0 var(--s-6); }
 .enquiry-guidance h3 { font-size: 1.1rem; }
 .download-formats { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-4); }
+.kit-actions { display: grid; gap: var(--s-3); margin-top: var(--s-6); }
+.card > .kit-actions { margin-top: auto; padding-top: var(--s-6); }
+.kit-actions > .btn { width: 100%; justify-content: center; text-align: center; }
+.kit-actions .download-formats, .kit-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin: 0; }
+.kit-actions .download-formats > a { justify-content: center; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--navy); text-align: center; font-size: .875rem; line-height: 1.4; }
+.kit-actions .download-formats > a:hover { border-color: var(--navy); background: var(--mist); }
+.kit-navigation { padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.kit-navigation > a { justify-content: center; text-align: center; font-size: .875rem; line-height: 1.4; }
+.kit-navigation--single { grid-template-columns: 1fr; }
 @media (min-width: 900px) { .workflow-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

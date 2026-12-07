@@ -53,6 +53,32 @@ async function page(viewport = { width: 1440, height: 900 }) {
   return p;
 }
 
+test('employer planning: download four kits and enquire on desktop and mobile', async () => {
+  const topics = ['occupational-vision', 'safety-eyewear', 'visual-ergonomics', 'workplace-eye-health'];
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const p = await page(viewport);
+    await p.goto(base + '/solutions/program-planning');
+    const links = p.locator('main a[download]');
+    assert.equal(await links.count(), 4);
+    for (let i = 0; i < 4; i++) {
+      const pending = p.waitForEvent('download');
+      await links.nth(i).click();
+      const download = await pending;
+      assert.match(download.suggestedFilename(), /-planning-kit\.md$/);
+      assert.equal(await download.failure(), null);
+    }
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
+    for (const topic of topics) {
+      await p.goto(base + '/solutions/program-planning');
+      await p.locator(`main .card a[href="/contact?topic=${topic}"]`).click();
+      await p.waitForURL(`**/contact?topic=${topic}`);
+      await p.waitForFunction(value => document.querySelector('#cf-topic')?.value === value, topic);
+      assert.equal(await p.inputValue('#cf-topic'), topic);
+    }
+    await p.done();
+  }
+});
+
 test('employer: home → occupational vision → contact with topic preselected', async () => {
   const p = await page();
   await p.goto(base + '/');

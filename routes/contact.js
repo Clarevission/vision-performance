@@ -9,7 +9,7 @@ const router = express.Router();
 // Enquiry categories offered by the corporate contact form (value → label).
 const TOPICS = {
   'occupational-vision': 'Occupational vision program',
-  'mobile-clinics': 'Mobile vision clinics (planned)',
+  'mobile-clinics': 'Mobile vision clinics (under development)',
   'safety-eyewear': 'Prescription safety eyewear program',
   'visual-ergonomics': 'Visual ergonomics & digital eye strain',
   'workplace-eye-health': 'Workplace eye-health education',

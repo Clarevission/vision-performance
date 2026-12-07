@@ -770,3 +770,7 @@ a.tile:hover .icon { color: var(--accent-text); }
 .kit-navigation > a { justify-content: center; text-align: center; font-size: .875rem; line-height: 1.4; }
 .kit-navigation--single { grid-template-columns: 1fr; }
 @media (min-width: 900px) { .workflow-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Neutral section labels on the occupational vision homepage. */
+.page-home .eyebrow { color: var(--navy); }
+.page-home .hero .eyebrow, .page-home .section--ink .eyebrow { color: var(--on-dark-2); }

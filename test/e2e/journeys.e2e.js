@@ -86,7 +86,7 @@ test('employer planning: download four kits and enquire on desktop and mobile', 
       const pending = p.waitForEvent('download');
       await links.nth(i).click();
       const download = await pending;
-      assert.match(download.suggestedFilename(), /-planning-kit-v1-3\.(?:pdf|docx)$/);
+      assert.match(download.suggestedFilename(), /-planning-kit-v1-4\.(?:pdf|docx)$/);
       assert.equal(await download.failure(), null);
     }
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);

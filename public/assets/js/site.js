@@ -188,6 +188,26 @@
         '\n\nApproximate number of employees:\nWork environments / hazards:\n';
     }
 
+
+    var enquiryTitle = document.querySelector('[data-enquiry-title]');
+    var enquiryPrompt = document.querySelector('[data-enquiry-prompt]');
+    var enquiryGuidance = {
+      safetyos: ['Plan your SafetyOS walkthrough', 'Include your industry, approximate team size, sites and the safety workflow you want to see. Do not include worker incident details or personal health information.'],
+      mires: ['Plan your Mires walkthrough', 'Include your practice type, approximate team size, number of locations and the workflow or integration you want to discuss. Do not include patient records or personal health information.'],
+      'occupational-vision': ['Prepare your employer program enquiry', 'Include approximate workforce, roles, sites, shifts and what you want to improve. Planning materials are available; service delivery must be confirmed separately.'],
+      'safety-eyewear': ['Describe your eyewear process', 'Include approximate eligible workforce, work environments, existing supplier arrangements and your main administrative challenge. Do not send prescriptions.'],
+      'visual-ergonomics': ['Describe the work setting', 'Include workstation types, display-intensive tasks and what your team wants to review. Do not include medical histories or sensitive screen content.'],
+      'workplace-eye-health': ['Plan an education conversation', 'Include audience size, shift patterns, preferred session format and education goals. VPI does not currently provide eye examinations.'],
+      partnership: ['Tell us about the proposed partnership', 'Include your organization, proposed contribution, relevant VPI service or product and the next step you have in mind. Please do not send confidential deal documents through this form.']
+    };
+    var updateEnquiryGuidance = function () {
+      var entry = Object.prototype.hasOwnProperty.call(enquiryGuidance, topic.value) ? enquiryGuidance[topic.value] : ['A useful starting point', 'Tell us your organization, the topic and what you want to achieve. Please keep personal health information out of this form.'];
+      if (enquiryTitle) enquiryTitle.textContent = entry[0];
+      if (enquiryPrompt) enquiryPrompt.textContent = entry[1];
+    };
+    topic.addEventListener('change', updateEnquiryGuidance);
+    updateEnquiryGuidance();
+
     var summary = form.querySelector('[data-error-summary]');
     var status = form.querySelector('[data-form-status]');
     var submit = form.querySelector('[type="submit"]');
@@ -269,6 +289,7 @@
           if (t === 'resources') window.vpiTrack('resource_request');
           if (t === 'safety-eyewear') writeShortlist([]);
           form.reset();
+          updateEnquiryGuidance();
         } else {
           status.className = 'form__status is-error';
           status.textContent = (res.body && res.body.error) || 'Something went wrong. Please try again, or email info@visionperformanceinc.ca.';

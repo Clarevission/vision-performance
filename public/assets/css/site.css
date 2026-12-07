@@ -743,3 +743,16 @@ a.tile:hover .icon { color: var(--accent-text); }
   .page-hero__title, .hero__title { color: #000 !important; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .8em; }
 }
+
+/* Employer and product enquiry journeys */
+.audience-paths .card { display: flex; flex-direction: column; gap: var(--s-3); }
+.audience-paths .card .btn { margin-top: auto; }
+.audience-paths .card .link-cta { margin-top: var(--s-2); }
+.workflow-strip { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); }
+.workflow-strip li { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s-6); }
+.workflow-strip__number { display: block; font: 700 1rem var(--font-head); color: var(--accent-text); margin-bottom: var(--s-4); }
+.workflow-strip h3 { font-size: 1.2rem; margin-bottom: var(--s-3); }
+.enquiry-guidance { border-left: 3px solid var(--accent); padding: var(--s-4) var(--s-5); background: var(--mist); margin: var(--s-5) 0 var(--s-6); }
+.enquiry-guidance h3 { font-size: 1.1rem; }
+.download-formats { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-4); }
+@media (min-width: 900px) { .workflow-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

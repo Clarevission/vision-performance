@@ -578,7 +578,7 @@ test('homepage corrections and dedicated company FAQ', () => {
   const blocks = [...home.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
   assert.ok(!blocks.some(b => b['@type'] === 'FAQPage'));
   assert.ok(faq.includes('What does Vision Performance Inc. do?'));
-  assert.match(home, /Careers<\/a><\/li>\s*<li><a href="\/faq">Frequently asked questions/);
+  assert.match(home, /Careers<\/a><\/li>\s*<li><a href="\/faq">FAQs/);
   assert.ok(home.includes('home-occupational-vision-960.webp'));
   assert.ok(!home.includes('worksite-vision-concept-960.webp'));
   assert.ok(!/SafetyOST|MiresT/.test(home));

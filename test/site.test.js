@@ -86,6 +86,13 @@ test('indexable pages describe their canonical identity and software publisher',
     assert.equal(identity.publisher['@id'], SITE_URL + '/#organization');
     assert.equal(identity.isPartOf['@id'], SITE_URL + '/#website');
     assert.ok(page.html.includes(`property="og:type" content="${page.meta.ogType || 'website'}"`));
+    if (page.meta.serviceType) {
+      const service = blocks.find(b => b['@id'] === SITE_URL + url + '#service');
+      assert.equal(service?.['@type'], 'Service', url);
+      assert.equal(service.url, identity.url);
+      assert.equal(service.provider['@id'], identity.publisher['@id']);
+      assert.equal(service.mainEntityOfPage['@id'], identity['@id']);
+    }
     for (const software of blocks.filter(b => b['@type'] === 'SoftwareApplication')) {
       assert.equal(software.mainEntityOfPage['@id'], identity['@id']);
       assert.equal(software.publisher['@id'], SITE_URL + '/#organization');
@@ -293,6 +300,12 @@ test('sitemap lists indexable pages only; robots points to it', async () => {
     if (/noindex/.test(page.meta.robots || '') || page.meta.sitemap === false) assert.ok(!listed, `${p} excluded`);
     else assert.ok(listed, `${p} listed`);
   }
+  const guideUrl = SITE_URL + '/resources/occupational-vision-program-guide';
+  assert.ok(xml.includes(`<loc>${guideUrl}</loc><lastmod>`));
+  for (const [, lastmod] of xml.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)) {
+    assert.match(lastmod, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(new Date(lastmod).toISOString().slice(0, 10), lastmod);
+  }
   assert.ok(!/portal|staff|thank-you/.test(xml));
   assert.match(await (await get('/robots.txt')).text(), /Sitemap: https:\/\/visionperformanceinc\.ca\/sitemap\.xml/);
 });
@@ -337,7 +350,7 @@ test('owner decisions: no phone number, no footer client sign-in, softened reply
     assert.ok(!/one business day/i.test(html), `${p}: one-business-day promise`);
   }
   assert.ok(!/one business day/i.test(fs.readFileSync(path.join(__dirname, '../public/assets/js/site.js'), 'utf8')));
-  assert.match(pages.get('/privacy').html, /Privacy Officer/);
+  assert.ok(pages.get('/privacy').html.includes('href="mailto:info@visionperformanceinc.ca?subject=Privacy%20request"'));
 });
 
 test('company address is Leduc, published consistently', () => {
@@ -381,7 +394,8 @@ test('analytics stay off without a token, and switch on with disclosure when one
 test('resource cards open complete, indexable guides rather than request forms', () => {
   const resourceHtml = pages.get('/resources').html;
   const links = attr(resourceHtml, /class="card__more" href="([^"]+)"/g);
-  assert.equal(links.length, 6, 'all six published resource topics have a reading link');
+  const guides = [...pages.entries()].filter(([url, page]) => url.startsWith('/resources/') && page.meta.ogType === 'article').map(([url]) => url);
+  assert.deepEqual([...links].sort(), guides.sort(), 'the resource hub links to every guide once');
   for (const url of links) {
     assert.ok(url.startsWith('/resources/'), url);
     const guide = pages.get(url);
@@ -395,7 +409,7 @@ test('resource cards open complete, indexable guides rather than request forms',
   }
   assert.ok(!resourceHtml.includes('Request this guide'));
   for (const [url] of pages) {
-    if (!url.startsWith('/resources/') || url.endsWith('/safety-eyewear-programs')) continue;
+    if (!url.startsWith('/resources/')) continue;
     const article = pages.get(url).meta.schema.find(s => s['@type'] === 'Article');
     assert.equal(article.mainEntityOfPage['@id'], SITE_URL + url + '#webpage');
     assert.equal(article.author.name, 'Vision Performance Inc.');

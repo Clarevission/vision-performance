@@ -23,10 +23,33 @@ router.post('/setup', requireAdmin, async (req, res) => {
   try {
     const sql = fs.readFileSync(path.join(__dirname, '../lib/schema.sql'), 'utf8');
     await db.query(sql);
+    await require('../lib/enquiry-measurement').ensureSchema();
     res.json({ ok: true, message: 'Schema created' });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
+});
+
+// Aggregate measured enquiries only; never return names, emails, messages or request IDs.
+router.get('/enquiry-metrics', requireAdmin, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const days = Number(req.query.days || 28);
+  if (!Number.isInteger(days) || days < 1 || days > 90) return res.status(400).json({ error: 'days must be an integer from 1 to 90' });
+  const topics = Object.values(require('./contact').TOPICS);
+  try {
+    const result = await db.query(
+      `SELECT ((accepted_at AT TIME ZONE 'America/Edmonton')::date)::text AS day,
+        acquisition_channel AS channel, landing_path,
+        CASE WHEN subject = ANY($2::text[]) THEN subject ELSE 'Other enquiry' END AS topic,
+        COUNT(*)::int AS accepted,
+        COUNT(*) FILTER (WHERE notification_status = 'sent')::int AS notified,
+        COUNT(*) FILTER (WHERE notification_status = 'failed')::int AS notification_failed,
+        COUNT(*) FILTER (WHERE notification_status = 'pending')::int AS notification_pending
+       FROM enquiries WHERE submission_id IS NOT NULL AND accepted_at >= NOW() - ($1 * INTERVAL '1 day')
+       GROUP BY 1, 2, 3, 4 ORDER BY 1 DESC, 2, 3, 4`, [days, topics]
+    );
+    res.json({ days, timezone: 'America/Edmonton', definition: 'One durably stored enquiry per submission ID after validation and bot filtering. Notification status is separate. Source is browser-reported, not verified.', rows: result.rows });
+  } catch (_) { res.status(503).json({ error: 'Enquiry measurement is unavailable. Check database configuration and measurement migration.' }); }
 });
 
 // POST /api/admin/companies

@@ -9,8 +9,7 @@
   };
 
   /* ---------- Analytics dispatcher (no third-party script is loaded) ---------- */
-  // Events: contact_cta, safetyos_click, mires_click, occupational_vision_enquiry,
-  // mobile_clinic_enquiry, enquiry_submitted, resource_request, phone_click, email_click.
+  // Click events only. Accepted enquiries are measured from server records.
   window.vpiTrack = function (event, props) {
     var payload = Object.assign({ event: event, page: location.pathname }, props || {});
     if (Array.isArray(window.dataLayer)) window.dataLayer.push(payload);
@@ -281,14 +280,17 @@
       }).then(function (res) {
         if (res.ok) {
           status.className = 'form__status is-success';
-          status.textContent = "Thank you. Your message has been sent. We usually reply by email within two business days.";
+          status.textContent = "Thank you. Your enquiry has been received. We usually reply by email within two business days.";
           var t = data.topic;
-          window.vpiTrack('enquiry_submitted', { topic: t });
-          if (t === 'occupational-vision') window.vpiTrack('occupational_vision_enquiry');
-          if (t === 'mobile-clinics') window.vpiTrack('mobile_clinic_enquiry');
-          if (t === 'resources') window.vpiTrack('resource_request');
+          // Durable server records count accepted enquiries. HTTP success and
+          // thank-you views cannot distinguish accepted enquiries from silent bot rejection.
           if (t === 'safety-eyewear') writeShortlist([]);
           form.reset();
+          var submissionId = form.querySelector('[data-submission-id]');
+          if (submissionId) submissionId.value = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : '';
+          form.elements.landingPath.value = data.landingPath || '';
+          form.elements.acquisitionChannel.value = data.acquisitionChannel || 'unknown';
+          formOpenedAt = Date.now();
           updateEnquiryGuidance();
         } else {
           status.className = 'form__status is-error';

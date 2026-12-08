@@ -251,3 +251,21 @@ test('unknown URLs show the helpful 404 page', async () => {
   assert.ok(await p.locator('main a[href="/contact"]').count() > 0);
   await p.done();
 });
+
+test('occupational vision search landing leads to the guide and relevant employer enquiry', async () => {
+  for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    const p = await page(viewport);
+    await p.goto(base + '/solutions/occupational-vision');
+    assert.match(await p.title(), /Occupational Vision Programs for Alberta Employers/);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
+    await p.getByRole('link', { name: 'Read the employer program guide' }).click();
+    await p.waitForURL('**/resources/occupational-vision-program-guide');
+    assert.ok(await p.getByRole('heading', { name: 'How to build an occupational vision program' }).isVisible());
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1);
+    await p.getByRole('link', { name: 'Discuss your program', exact: true }).click();
+    await p.waitForURL('**/contact?topic=occupational-vision#contact-title');
+    await p.waitForFunction(() => document.querySelector('#cf-topic')?.value === 'occupational-vision');
+    assert.ok(await p.locator('#contact-title').isVisible());
+    await p.done();
+  }
+});

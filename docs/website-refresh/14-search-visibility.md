@@ -27,4 +27,26 @@
 - Compare employer enquiries and mobile pilot interest from organic landing pages when conversion analytics are available. Check which visitors reach a relevant enquiry form, where they leave and which pages generate qualified leads.
 - Use actual employer examples and approved program data to improve existing guides. Check that each page still answers its main question early and gives readers a relevant next step.
 
+## IndexNow on release
+
+The `Notify IndexNow after deployment` GitHub Actions workflow runs on pushes to `main`. It compares the previous and current server-rendered public pages, including shared navigation, metadata and structured data. It submits only added, changed or removed public URLs to IndexNow. An unchanged release sends nothing. This covers Bing and participating engines; Google Search Console remains a separate workflow.
+
+The workflow waits for `/health` to report the exact deployed Git commit, and for the public IndexNow ownership file to be reachable with the correct contents. Render supplies `RENDER_GIT_COMMIT`; if deploying elsewhere, provide the full deployed SHA through that environment variable. No submission occurs before these checks pass. Neither a server restart nor a page visit triggers a submission.
+
+The ownership key in `lib/indexnow.js` and `public/<key>.txt` is a public protocol verification file, not an account credential. No GitHub or Bing account secrets are required. Keep both copies in sync if rotating it.
+
+To preview a comparison between two checkouts:
+
+```sh
+node scripts/indexnow.js /path/to/previous-checkout FULL_CURRENT_COMMIT_SHA --dry-run
+```
+
+To submit that comparison after production is deployed, use `--submit`. HTTP 200 means received; HTTP 202 means received with ownership validation pending. Neither response confirms indexing. Rejected requests fail the workflow. If deployment times out, rerun the failed workflow after the matching release is live. If a newer release has superseded it, compare the last successfully notified revision with the current release using the CLI instead, so changes from the skipped release are included.
+
+## December 8, 2026 indexing audit
+
+The guide, visual ergonomics, workplace eye health and resources URLs returned HTTP 200 with `index, follow`, no `X-Robots-Tag` restriction, one correct self-referencing canonical, one H1 and valid JSON-LD. All four were present in the production sitemap and had crawlable internal links. The guide had links from the homepage, resources, safety eyewear guide and occupational vision service. Every one of the 33 sitemap URLs returned HTTP 200. The robots file allows these pages and lists the canonical sitemap.
+
+Google Search Console under the verified VPI business account accepted indexing/recrawl requests for all eight PR #35 URLs and the sitemap. At inspection, the homepage, occupational vision service, prescription safety eyewear service and safety eyewear guide were indexed. The new guide, visual ergonomics and workplace eye health URLs were unknown; resources was discovered but not indexed. Bing also accepted all eight URLs and the sitemap. These are submission results, not confirmation of subsequent indexing. No blocking technical defect was found in the HTTP, metadata, sitemap or internal-link checks; search engines still decide whether and when to index.
+
 [Google Search guidance for AI features](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) · [OpenAI crawler documentation](https://developers.openai.com/api/docs/bots) · [Bing AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/)

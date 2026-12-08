@@ -350,7 +350,7 @@ test('owner decisions: no phone number, no footer client sign-in, softened reply
     assert.ok(!/one business day/i.test(html), `${p}: one-business-day promise`);
   }
   assert.ok(!/one business day/i.test(fs.readFileSync(path.join(__dirname, '../public/assets/js/site.js'), 'utf8')));
-  assert.match(pages.get('/privacy').html, /Privacy Officer/);
+  assert.ok(pages.get('/privacy').html.includes('href="mailto:info@visionperformanceinc.ca?subject=Privacy%20request"'));
 });
 
 test('company address is Leduc, published consistently', () => {

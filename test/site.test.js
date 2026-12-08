@@ -38,6 +38,25 @@ const textOf = html => html
   .replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 const attr = (html, re) => [...html.matchAll(re)].map(m => m[1]);
 
+test('IndexNow ownership file and deployment gate are available without exposing environment values', async () => {
+  const { KEY } = require('../lib/indexnow');
+  const key = await get(`/${KEY}.txt`);
+  assert.equal(key.status, 200);
+  assert.equal((await key.text()).trim(), KEY);
+  const previous = process.env.RENDER_GIT_COMMIT;
+  try {
+    process.env.RENDER_GIT_COMMIT = 'a'.repeat(40);
+    const health = await get('/health');
+    assert.equal(health.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await health.json(), { status: 'ok', revision: 'a'.repeat(40) });
+    process.env.RENDER_GIT_COMMIT = 'invalid-value';
+    assert.deepEqual(await (await get('/health')).json(), { status: 'ok' });
+  } finally {
+    if (previous === undefined) delete process.env.RENDER_GIT_COMMIT;
+    else process.env.RENDER_GIT_COMMIT = previous;
+  }
+});
+
 test('employer planning downloads are usable and do not imply live delivery', async () => {
   const hub = pages.get('/solutions/program-planning');
   assert.ok(hub, 'planning centre exists');

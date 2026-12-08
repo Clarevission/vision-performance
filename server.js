@@ -144,7 +144,11 @@ app.all(['/api/appointment', '/api/mobile', '/api/corporate'], (_req, res) => re
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
 // Health check
-app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+app.get('/health', (_req, res) => {
+  const revision = process.env.RENDER_GIT_COMMIT;
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ status: 'ok', ...(/^[a-f0-9]{40}$/.test(revision || '') ? { revision } : {}) });
+});
 
 // Client portal and staff dashboard (authenticated apps)
 app.get('/portal', noindex, legacyCsp, (_req, res) => res.sendFile(path.join(PUBLIC, 'portal.html')));

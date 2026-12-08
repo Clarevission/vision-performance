@@ -1,0 +1,32 @@
+name: Notify IndexNow after deployment
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: current
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.before }}
+          path: previous
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Submit changed public URLs once the release is live
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        run: node current/scripts/indexnow.js previous "$RELEASE_SHA" --submit

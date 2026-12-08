@@ -3,6 +3,7 @@ const express = require('express');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
 
 const site = require('./lib/pages');
 const { current: analytics } = require('./lib/analytics');
@@ -163,8 +164,11 @@ app.get('/favicon.ico', (_req, res) => res.type('image/png').sendFile(path.join(
 for (const [pagePath, page] of pages) {
   const handlers = /noindex/.test(page.meta.robots || '') ? [noindex] : [];
   app.get(pagePath, ...handlers, (_req, res) => {
-    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-    res.type('html').send(page.html);
+    res.setHeader('Cache-Control', pagePath === '/contact' ? 'no-store' : 'public, max-age=0, must-revalidate');
+    const html = pagePath === '/contact'
+      ? page.html.replace('name="submissionId" value=""', `name="submissionId" value="${randomUUID()}"`)
+      : page.html;
+    res.type('html').send(html);
   });
 }
 
@@ -197,9 +201,15 @@ app.use((err, req, res, _next) => {
 });
 
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Vision Performance server running on http://localhost:${PORT}`);
-  });
+  (async () => {
+    if (process.env.DATABASE_URL) {
+      try { await require('./lib/enquiry-measurement').ensureSchema(); }
+      catch (_) { console.error('enquiry_measurement_migration_failed: attribution/reporting unavailable until migration succeeds'); }
+    }
+    app.listen(PORT, () => {
+      console.log(`Vision Performance server running on http://localhost:${PORT}`);
+    });
+  })();
 }
 
 module.exports = app;

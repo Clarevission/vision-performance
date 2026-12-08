@@ -25,6 +25,7 @@
 - In Google Search Console, compare the most recent 28 complete days with the previous period using Web search and Canada. Review impressions, clicks, CTR and average position by non-branded query and landing page. Track the four available services and mobile pilot interest on their own URLs.
 - Review Bing organic visibility and Bing’s AI Performance report when data is available. Record cited URLs and grounding queries by month.
 - Compare employer enquiries and mobile pilot interest from organic landing pages when conversion analytics are available. Check which visitors reach a relevant enquiry form, where they leave and which pages generate qualified leads.
+- Use the [accepted enquiry measurement report](15-enquiry-measurement.md) for server-recorded counts by source and landing page. It does not measure total visits or conversion rates, and source labels are inferred rather than verified organic attribution.
 - Use actual employer examples and approved program data to improve existing guides. Check that each page still answers its main question early and gives readers a relevant next step.
 
 ## IndexNow on release

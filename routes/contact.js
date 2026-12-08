@@ -3,6 +3,7 @@ const express = require('express');
 const { isEmail, escape, trim } = require('validator');
 const { sendMail } = require('../lib/mailer');
 const db = require('../lib/db');
+const measurement = require('../lib/enquiry-measurement');
 
 const router = express.Router();
 
@@ -87,15 +88,33 @@ router.post('/', async (req, res) => {
 
   // HTML-escaped values for email templates
   const safe = v => (v ? escape(v) : '—');
-
+  const attribution = measurement.attribution(body);
+  let measuredId = null;
   try {
-    await db.query(
-      `INSERT INTO enquiries (type, name, email, phone, company, subject, message, notes)
-       VALUES ('contact', $1, $2, $3, $4, $5, $6, $7)`,
-      [rawName, rawEmail, rawPhone, rawCompany, subjectLabel, rawMessage, rawRole ? `Role: ${rawRole}` : null]
+    const result = await db.query(
+      `INSERT INTO enquiries (type, name, email, phone, company, subject, message, notes,
+         submission_id, acquisition_channel, landing_path, notification_status, accepted_at)
+       VALUES ('contact', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', NOW())
+       ON CONFLICT (submission_id) DO NOTHING RETURNING id`,
+      [rawName, rawEmail, rawPhone, rawCompany, subjectLabel, rawMessage, rawRole ? `Role: ${rawRole}` : null,
+        attribution.submissionId, attribution.channel, attribution.landingPath]
     );
-  } catch (dbErr) {
-    console.error('Contact DB save error:', dbErr.message);
+    // The unique submission ID is the counting boundary. Retries do not insert or email again.
+    if (!result.rows.length) {
+      return wantsHtml(req) ? res.redirect(303, '/contact/thank-you') : res.json({ message: 'Message sent.' });
+    }
+    measuredId = result.rows[0].id;
+  } catch (_) {
+    console.error('enquiry_measurement_storage_failed');
+    // Keep the established enquiry path working if migration or measurement storage fails.
+    // Legacy fallback rows have no submission_id and are explicitly outside measured totals.
+    try {
+      await db.query(
+        `INSERT INTO enquiries (type, name, email, phone, company, subject, message, notes)
+         VALUES ('contact', $1, $2, $3, $4, $5, $6, $7)`,
+        [rawName, rawEmail, rawPhone, rawCompany, subjectLabel, rawMessage, rawRole ? `Role: ${rawRole}` : null]
+      );
+    } catch (_) { console.error('enquiry_storage_failed'); }
   }
 
   const row = (label, value, shade) =>
@@ -115,13 +134,24 @@ router.post('/', async (req, res) => {
 
   try {
     await sendMail({
+      idempotencyKey: `enquiry-team/${attribution.submissionId}`,
       to: process.env.NOTIFY_EMAIL || 'info@visionperformanceinc.ca',
       subject: `[Enquiry] ${subjectLabel} — ${rawName}`,
       html,
       text: `Name: ${rawName}\nOrganization: ${rawCompany || ''}\nRole: ${rawRole || ''}\nEmail: ${rawEmail}\nPhone: ${rawPhone || ''}\nTopic: ${subjectLabel}\n\n${rawMessage}`,
     });
-    const looksHuman = fill === 'ok' && !URL_RE.test(rawMessage) && !URL_RE.test(rawName);
+    await measurement.notification(measuredId, 'sent');
+  } catch (err) {
+    await measurement.notification(measuredId, 'failed');
+    console.error('enquiry_notification_failed');
+    // A durable enquiry is accepted even if its email notification fails. Staff can still
+    // find it in the enquiry inbox and the protected report shows the notification failure.
+    if (!measuredId) return fail(req, res, 500, 'We could not send your message. Please email us directly at info@visionperformanceinc.ca.');
+  }
+  const looksHuman = fill === 'ok' && !URL_RE.test(rawMessage) && !URL_RE.test(rawName);
+  try {
     if (looksHuman) await sendMail({
+      idempotencyKey: `enquiry-receipt/${attribution.submissionId}`,
       to: rawEmail,
       subject: 'We received your message — Vision Performance Inc.',
       html: `<p style="font-family:sans-serif">Hi ${safe(rawName)},</p>
@@ -129,10 +159,7 @@ router.post('/', async (req, res) => {
              <p style="font-family:sans-serif">— Vision Performance Inc.</p>`,
       text: `Hi ${rawName},\n\nThanks for contacting Vision Performance Inc. about "${subjectLabel}". We usually reply within two business days.\n\n— Vision Performance Inc.`,
     });
-  } catch (err) {
-    console.error('Contact mail error:', err.message);
-    return fail(req, res, 500, 'We could not send your message. Please email us directly at info@visionperformanceinc.ca.');
-  }
+  } catch (_) { console.error('enquiry_receipt_failed'); }
 
   if (wantsHtml(req)) return res.redirect(303, '/contact/thank-you');
   res.json({ message: 'Message sent.' });

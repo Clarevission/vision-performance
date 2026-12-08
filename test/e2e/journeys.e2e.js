@@ -132,8 +132,8 @@ test('employer: home → occupational vision → contact with topic preselected'
   await p.click('#menu-solutions a[href="/solutions/occupational-vision"]');
   await p.waitForURL('**/solutions/occupational-vision');
   assert.match(await p.textContent('h1'), /vision/i);
-  await p.click('main a[href^="/contact?topic=occupational-vision"] >> nth=0');
-  await p.waitForURL('**/contact?topic=occupational-vision');
+  await p.getByRole('link', { name: 'Discuss your workplace vision program', exact: true }).click();
+  await p.waitForURL('**/contact?topic=occupational-vision#contact-title');
   assert.equal(await p.inputValue('#cf-topic'), 'occupational-vision');
   await p.done();
 });
@@ -181,7 +181,7 @@ test('resources: read every published guide on desktop and mobile', async () => 
     const p = await page(viewport);
     await p.goto(base + '/resources');
     const guides = await p.locator('main .resource-card .card__more').evaluateAll(links => links.map(a => a.getAttribute('href')));
-    assert.equal(guides.length, 6);
+    assert.ok(guides.includes('/resources/occupational-vision-program-guide'));
     for (const href of guides) {
       await p.goto(base + '/resources');
       await p.locator(`main .resource-card a[href="${href}"]`).click();

@@ -4,7 +4,8 @@
   "title": "About VPI: Our Story, Mission & Ecosystem",
   "description": "Vision Performance Inc. is a Leduc, Alberta company combining occupational health, eye care and technology. Our story, mission and what we're building.",
   "crumb": "About",
-  "priority": "0.8"
+  "priority": "0.8",
+  "lastmod": "2026-12-09"
 }-->
 {{> page-hero eyebrow="About VPI" title="About Vision Performance Inc." lede="A company building a connected approach to how people see at work, across occupational health, clinical care and technology." photo="river-valley"}}
 
@@ -40,18 +41,10 @@
   <div class="container">
     <div class="section-head">
       <p class="eyebrow">What we're building</p>
-      <h2 id="building-title">One ecosystem, six parts</h2>
+      <h2 id="building-title">Services and product readiness</h2>
       <p>Each part is labelled with its current status.</p>
     </div>
-    <div class="grid grid--3">
-      <div class="card"><h3 class="card__title">Occupational vision</h3><p>Employer programs for eyewear, visual ergonomics and eye-health education.</p><div class="card__meta">{{> status kind="available"}}</div></div>
-      <div class="card"><h3 class="card__title">Mobile healthcare</h3><p>Mobile vision clinics that bring care to worksites.</p><div class="card__meta">{{> status kind="planned"}}</div></div>
-      <div class="card"><h3 class="card__title">Clinical infrastructure</h3><p>A clinical and optical care network for referrals and follow-up.</p><div class="card__meta">{{> status kind="planned"}}</div></div>
-      <div class="card"><h3 class="card__title">Safety technology</h3><p><a href="/technology/safetyos">VPI SafetyOS™</a>, health and safety management for the field.</p><div class="card__meta">{{> status kind="available"}}</div></div>
-      <div class="card"><h3 class="card__title">Eye-care software</h3><p><a href="/technology/mires">VPI Mires™</a>, practice management for optometry and optical clinics.</p><div class="card__meta">{{> status kind="available"}}</div></div>
-      <div class="card"><h3 class="card__title">Operational technology</h3><p><a href="/technology/operations">VPI Command Centre</a>, the platform our own operations run on.</p><div class="card__meta">{{> status kind="internal"}}</div></div>
-    </div>
-    <div class="mt-7">{{> status-table}}</div>
+    {{> status-table}}
   </div>
 </section>
 
@@ -102,5 +95,3 @@
     </div>
   </div>
 </section>
-
-{{> cta id="about" title="Talk to VPI" body="Planning a workplace vision program, evaluating our software, or exploring a partnership? Start here." href="/contact" label="Contact us" track="contact_cta" href2="/technology" label2="Explore our technology" track2=""}}

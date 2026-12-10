@@ -782,4 +782,8 @@ a.tile:hover .icon { color: var(--accent-text); }
 .brand-copy .brand-copy__third { color: var(--accent-on-dark); }
 
 /* Preserve the full image when editorial photography must remain uncropped. */
-.page-hero__media .photo--contain { object-fit: contain; }
+.page-hero__media .photo--contain {
+  width: auto; height: auto; min-height: 0; max-width: 100%; max-height: 420px;
+  aspect-ratio: auto; object-fit: contain; align-self: center; margin-inline: auto;
+  background: transparent;
+}

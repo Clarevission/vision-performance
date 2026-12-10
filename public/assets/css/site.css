@@ -780,3 +780,6 @@ a.tile:hover .icon { color: var(--accent-text); }
 .brand-copy .brand-copy__first { color: var(--white); }
 .brand-copy .brand-copy__second { color: var(--signal); }
 .brand-copy .brand-copy__third { color: var(--accent-on-dark); }
+
+/* Preserve the full image when editorial photography must remain uncropped. */
+.page-hero__media .photo--contain { object-fit: contain; }

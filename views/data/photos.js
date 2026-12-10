@@ -5,7 +5,7 @@
 // `slug` is the photo page: https://unsplash.com/photos/<slug>
 
 const photos = {
-  'workplace-eye-protection': { id: 'photo-1651500963570-e2bfd5a4f94b', slug: 'ZC_bI3NG83A', credit: 'Jimmy Nilsson Masth', alt: 'Construction worker wearing clear protective eyewear, a hard hat and hearing protection' },
+  'workplace-eye-protection': { id: 'photo-1705579609022-a7a2266b6226', slug: 'BG6YySKVXL0', credit: 'ThisisEngineering', alt: 'Worker wearing protective eyewear, a white hard hat and a high-visibility vest in an industrial facility' },
   'worker-glasses':  { id: 'photo-1754747197440-0bbf8a0ac1a9', slug: 'IfYUFOR7IsA', credit: 'mahdi chaghari', alt: 'Worker adjusting clear safety glasses in a workshop' },
   'goggles-earmuffs':{ id: 'photo-1643704169438-efd6d5707214', slug: '8WmS1_XWdKg', credit: 'Jimmy Nilsson Masth', alt: 'Worker wearing safety goggles and hearing protection' },
   'clear-safety':    { id: 'photo-1694892461947-ae4c8473831b', slug: 'G3Cam-zjN5Q', credit: 'Redowan Dhrubo', alt: 'Clear protective glasses resting on a grey surface' },

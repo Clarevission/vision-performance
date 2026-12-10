@@ -9,7 +9,20 @@
   "serviceType": "Workplace eye health education",
   "lastmod": "2026-12-09"
 }-->
-{{> page-hero eyebrow="Workplace Eye Health" title="Workplace eye health, between the exams" lede="Help workers notice changes in their vision, understand what their role requires, and know where to go for care, without the employer handling personal health information." status="available" status_note="Workplace education and information on where workers can seek care." photo="worker-glasses"}}
+<div class="page-hero page-hero--media">
+  <div class="container">
+    {{breadcrumbs}}
+    <div class="page-hero__grid">
+      <div class="page-hero__text">
+        <p class="eyebrow eyebrow--on-dark">Workplace Eye Health</p>
+        <h1 class="page-hero__title">Workplace eye health, between the exams</h1>
+        <p class="page-hero__lede">Help workers notice changes in their vision, understand what their role requires, and know where to go for care, without the employer handling personal health information.</p>
+        <div class="page-hero__status">{{> status kind="available"}}<span class="page-hero__status-note">Workplace education and information on where workers can seek care.</span></div>
+      </div>
+      <div class="page-hero__media"><img class="photo" src="/assets/img/workplace-eye-health-portrait.webp" width="960" height="720" alt="Worker in clear protective eyewear and an unbranded blue apron" loading="eager" fetchpriority="high" decoding="async"></div>
+    </div>
+  </div>
+</div>
 
 <section class="section" aria-labelledby="areas-title">
   <div class="container">

@@ -71,7 +71,7 @@ Rules: at most **one primary and one secondary CTA per section**. Primary uses t
 | eye-care professional / licensed optometrist (future tense) | "our optometrists" |
 | visual ergonomics, digital eye strain | "blue light protection" as a primary remedy |
 | employer, workforce, crew, site | "customers" for workers |
-| VPI SafetyOS™, VPI Mires™ (first mention with ™, then SafetyOS / Mires) | "Safety OS", "MIRES" |
+| SafetyOS™ and Mires™ on every mention (including headings, buttons and metadata) | "Safety OS", "MIRES" |
 | VPI Command Centre (internal platform) | "Command Center" (US spelling), "our SaaS" |
 
 ## 8. Regulatory language rules

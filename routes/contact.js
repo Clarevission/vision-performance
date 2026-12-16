@@ -4,10 +4,11 @@ const { isEmail, escape, trim } = require('validator');
 const { sendMail } = require('../lib/mailer');
 const db = require('../lib/db');
 const measurement = require('../lib/enquiry-measurement');
+const brandNames = require('../lib/brand-names');
 
 const router = express.Router();
 
-// Enquiry categories offered by the corporate contact form (value → label).
+// Stable enquiry storage labels; public display formatting adds trademark marks.
 const TOPICS = {
   'occupational-vision': 'Occupational vision program',
   'mobile-clinics': 'Mobile vision clinics (under development)',
@@ -117,18 +118,19 @@ router.post('/', async (req, res) => {
     } catch (_) { console.error('enquiry_storage_failed'); }
   }
 
+  const displaySubject = brandNames(subjectLabel);
   const row = (label, value, shade) =>
     `<tr${shade ? ' style="background:#f9f9f9"' : ''}><td style="padding:8px;color:#666;width:160px;vertical-align:top"><strong>${label}</strong></td>` +
     `<td style="padding:8px;white-space:pre-wrap">${value}</td></tr>`;
   const html = `
-    <h2 style="color:#0A1F44;font-family:sans-serif;">New enquiry: ${safe(subjectLabel)}</h2>
+    <h2 style="color:#0A1F44;font-family:sans-serif;">New enquiry: ${safe(displaySubject)}</h2>
     <table style="font-family:sans-serif;font-size:14px;border-collapse:collapse;width:100%">
       ${row('Name', safe(rawName))}
       ${row('Organization', safe(rawCompany), true)}
       ${row('Role', safe(rawRole))}
       ${row('Email', `<a href="mailto:${escape(rawEmail)}">${escape(rawEmail)}</a>`, true)}
       ${row('Phone', safe(rawPhone))}
-      ${row('Topic', safe(subjectLabel), true)}
+      ${row('Topic', safe(displaySubject), true)}
       ${row('Message', safe(rawMessage))}
     </table>`;
 
@@ -136,9 +138,9 @@ router.post('/', async (req, res) => {
     await sendMail({
       idempotencyKey: `enquiry-team/${attribution.submissionId}`,
       to: process.env.NOTIFY_EMAIL || 'info@visionperformanceinc.ca',
-      subject: `[Enquiry] ${subjectLabel} — ${rawName}`,
+      subject: `[Enquiry] ${displaySubject} — ${rawName}`,
       html,
-      text: `Name: ${rawName}\nOrganization: ${rawCompany || ''}\nRole: ${rawRole || ''}\nEmail: ${rawEmail}\nPhone: ${rawPhone || ''}\nTopic: ${subjectLabel}\n\n${rawMessage}`,
+      text: `Name: ${rawName}\nOrganization: ${rawCompany || ''}\nRole: ${rawRole || ''}\nEmail: ${rawEmail}\nPhone: ${rawPhone || ''}\nTopic: ${displaySubject}\n\n${rawMessage}`,
     });
     await measurement.notification(measuredId, 'sent');
   } catch (err) {
@@ -155,9 +157,9 @@ router.post('/', async (req, res) => {
       to: rawEmail,
       subject: 'We received your message — Vision Performance Inc.',
       html: `<p style="font-family:sans-serif">Hi ${safe(rawName)},</p>
-             <p style="font-family:sans-serif">Thanks for contacting Vision Performance Inc. about "${safe(subjectLabel)}". We usually reply within two business days.</p>
+             <p style="font-family:sans-serif">Thanks for contacting Vision Performance Inc. about "${safe(displaySubject)}". We usually reply within two business days.</p>
              <p style="font-family:sans-serif">— Vision Performance Inc.</p>`,
-      text: `Hi ${rawName},\n\nThanks for contacting Vision Performance Inc. about "${subjectLabel}". We usually reply within two business days.\n\n— Vision Performance Inc.`,
+      text: `Hi ${rawName},\n\nThanks for contacting Vision Performance Inc. about "${displaySubject}". We usually reply within two business days.\n\n— Vision Performance Inc.`,
     });
   } catch (_) { console.error('enquiry_receipt_failed'); }
 

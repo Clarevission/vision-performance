@@ -5,6 +5,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const router = express.Router();
 const db = require('../lib/db');
+const brandNames = require('../lib/brand-names');
 const fs = require('fs');
 const path = require('path');
 
@@ -48,7 +49,7 @@ router.get('/enquiry-metrics', requireAdmin, async (req, res) => {
        FROM enquiries WHERE submission_id IS NOT NULL AND accepted_at >= NOW() - ($1 * INTERVAL '1 day')
        GROUP BY 1, 2, 3, 4 ORDER BY 1 DESC, 2, 3, 4`, [days, topics]
     );
-    res.json({ days, timezone: 'America/Edmonton', definition: 'One durably stored enquiry per submission ID after validation and bot filtering. Notification status is separate. Source is browser-reported, not verified.', rows: result.rows });
+    res.json({ days, timezone: 'America/Edmonton', definition: 'One durably stored enquiry per submission ID after validation and bot filtering. Notification status is separate. Source is browser-reported, not verified.', rows: result.rows.map(row => ({ ...row, topic: brandNames(row.topic) })) });
   } catch (_) { res.status(503).json({ error: 'Enquiry measurement is unavailable. Check database configuration and measurement migration.' }); }
 });
 

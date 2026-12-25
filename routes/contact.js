@@ -5,6 +5,7 @@ const { sendMail } = require('../lib/mailer');
 const db = require('../lib/db');
 const measurement = require('../lib/enquiry-measurement');
 const brandNames = require('../lib/brand-names');
+const spamFilter = require('../lib/spam-filter');
 
 const router = express.Router();
 
@@ -61,9 +62,8 @@ router.post('/', async (req, res) => {
 
   // Honeypot (bots fill hidden fields) or filled in faster than a person can: pretend success, store and send nothing.
   const fill = fillTime(body.formFillMs);
-  if (body.website || fill === 'too-fast') {
-    return wantsHtml(req) ? res.redirect(303, '/contact/thank-you') : res.json({ message: 'Message sent.' });
-  }
+  const pretendSent = () => (wantsHtml(req) ? res.redirect(303, '/contact/thank-you') : res.json({ message: 'Message sent.' }));
+  if (body.website || fill === 'too-fast') return pretendSent();
 
   if (!name || !email || !message) return fail(req, res, 400, 'Name, email, and message are required.');
   if (!isEmail(String(email))) return fail(req, res, 400, 'Please enter a valid email address.');
@@ -86,6 +86,22 @@ router.post('/', async (req, res) => {
   const rawMessage = trim(String(message)).slice(0, 4000);
   const rawEmail   = trim(String(email)).toLowerCase().slice(0, 254);
   const rawPhone   = phone.slice(0, 50) || null;
+
+  // Known spammers are dropped. Likely spam is stored with a note but not emailed; if it cannot be stored, it carries
+  // on as a normal enquiry, so nothing uncertain is lost. Held rows have no submission_id: outside measured totals.
+  const spam = spamFilter.verdict({ name: rawName, company: rawCompany, role: rawRole, message: rawMessage, fill });
+  if (spam === 'block') return pretendSent();
+  if (spam === 'hold' || await spamFilter.isRepeatName(db, { name: rawName, email: rawEmail })) {
+    try {
+      await db.query(
+        `INSERT INTO enquiries (type, name, email, phone, company, subject, message, notes)
+         VALUES ('contact', $1, $2, $3, $4, $5, $6, $7)`,
+        [rawName, rawEmail, rawPhone, rawCompany, subjectLabel, rawMessage,
+          `Suspected spam: not emailed.${rawRole ? ` Role: ${rawRole}` : ''}`]
+      );
+      return pretendSent();
+    } catch (_) { console.error('enquiry_spam_hold_failed'); }
+  }
 
   // HTML-escaped values for email templates
   const safe = v => (v ? escape(v) : '—');

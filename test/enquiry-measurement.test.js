@@ -13,11 +13,12 @@ delete process.env.DATABASE_URL;
 delete process.env.RESEND_API_KEY;
 
 const rows = new Map();
-let emails = [], queries = [], dbFails = false, teamFails = false, receiptFails = false;
+let emails = [], queries = [], dbFails = false, teamFails = false, receiptFails = false, otherSenders = 0;
 const db = require('../lib/db');
 db.query = async (sql, params = []) => {
   queries.push({ sql, params });
   if (dbFails) throw new Error('test database unavailable');
+  if (sql.includes('COUNT(DISTINCT email)')) return { rows: [{ senders: otherSenders }] };
   if (sql.includes('ON CONFLICT (submission_id)')) {
     if (rows.has(params[7])) return { rows: [] };
     const row = { id: rows.size + 1, submissionId: params[7], channel: params[8], landingPath: params[9], status: 'pending' };
@@ -45,7 +46,7 @@ before(async () => {
   base = `http://127.0.0.1:${server.address().port}`;
 });
 after(async () => { server.closeAllConnections(); await new Promise(r => server.close(r)); await db.end(); });
-beforeEach(() => { rows.clear(); emails = []; queries = []; dbFails = teamFails = receiptFails = false; });
+beforeEach(() => { rows.clear(); emails = []; queries = []; dbFails = teamFails = receiptFails = false; otherSenders = 0; });
 const valid = () => ({ name: 'Example Person', email: 'person@example.com', topic: 'occupational-vision', message: 'An employer programme enquiry', formFillMs: 12000, submissionId: randomUUID(), acquisitionChannel: 'google-search', landingPath: '/resources' });
 const post = body => fetch(base + '/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -77,6 +78,65 @@ test('bots and invalid submissions never cross the measurement boundary', async 
   assert.equal(rows.size, 0);
   assert.equal(emails.length, 0);
   assert.equal(queries.length, 0);
+});
+
+const heldRows = () => queries.filter(q => /Suspected spam: not emailed/.test(String(q.params[6])));
+
+test('RobertSnort is dropped however the name is written, whatever the address or fill time', async () => {
+  for (const patch of [
+    { name: 'RobertSnort', organization: 'RobertSnort' }, { name: 'Robert Snort' }, { name: 'robert-snort' },
+    { name: 'Someone Else', organization: 'ROBERT SNORT' }, { name: 'RobertSnort', formFillMs: undefined },
+  ]) {
+    const res = await post({ ...valid(), email: `${randomUUID()}@example.com`, ...patch });
+    assert.equal(res.status, 200, 'looks like success to the sender');
+  }
+  assert.equal(emails.length, 0);
+  assert.equal(queries.length, 0);
+});
+
+test('likely spam is stored with a note but not emailed', async () => {
+  const bots = [
+    { name: 'ThomasGurne', organization: 'ThomasGurne', role: 'READ THE NEWS AND EARN $50,000,000 PER MONTH', formFillMs: undefined },
+    { name: 'Telegram Darymarket', message: 'Message me on Telegram Darymarket', formFillMs: undefined },
+    { name: 'JaneSpammer', organization: 'JaneSpammer', role: 'Hi i am wrote about your price for reseller', formFillMs: 12000 },
+  ];
+  for (const bot of bots) assert.equal((await post({ ...valid(), ...bot })).status, 200);
+  assert.equal(emails.length, 0);
+  assert.equal(heldRows().length, bots.length);
+  assert.equal(rows.size, 0, 'held rows stay outside measured totals');
+});
+
+test('one name arriving from many addresses is held', async () => {
+  otherSenders = 2;
+  await post(valid());
+  assert.equal(emails.length, 2, 'below the limit it is delivered');
+  otherSenders = 3;
+  await post(valid());
+  assert.equal(emails.length, 2);
+  assert.equal(heldRows().length, 1);
+});
+
+test('real enquiries with one spam-like detail are still delivered', async () => {
+  const people = [
+    { name: 'Robert Smith', organization: 'Snortheast Mining' },
+    { name: 'Robert North', message: 'What is the price for 40 employees?' },
+    { name: 'Dana Lee', role: 'Reseller', message: 'Please send your price list. Our budget is $50,000.' },
+    { name: 'Dana Lee', message: 'Our site is https://example.com', formFillMs: undefined },
+    { name: 'Dana Lee', message: 'You can contact me on WhatsApp', formFillMs: undefined },
+    { name: 'McKay', organization: 'McKay', formFillMs: undefined },
+  ];
+  for (const person of people) {
+    emails = [];
+    assert.equal((await post({ ...valid(), ...person })).status, 200);
+    assert.ok(emails.some(e => e.idempotencyKey.startsWith('enquiry-team/')), JSON.stringify(person));
+  }
+  assert.equal(heldRows().length, 0);
+});
+
+test('suspected spam that cannot be stored is emailed rather than lost', async () => {
+  dbFails = true;
+  await post({ ...valid(), name: 'Telegram Darymarket', message: 'Message me on Telegram Darymarket', formFillMs: undefined });
+  assert.equal(emails.length, 1);
 });
 
 test('notification failure leaves a durable accepted enquiry marked failed, with no retry double-count', async () => {
